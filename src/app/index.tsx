@@ -87,6 +87,10 @@ export default function HomeScreen() {
           Pas de lampe disponible.
         </Text>
       )}
+
+      <Text className={`mt-28 mb-4 text-center text-sm text-slate-400`}>
+        mon-cairn S. Robin
+      </Text>
     </View>
   );
 }
