@@ -1,98 +1,91 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { requireOptionalNativeModule } from "expo";
+import type { ExpoFlashlightModule } from "expo-flashlight";
+import { useEffect, useState } from "react";
+import { Pressable, StatusBar, Text, View } from "react-native";
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+// Vaut null dans Expo Go, qui ne contient pas ce module natif.
+// La page s'affiche alors en mode aperçu, sans allumer la vraie lampe.
+const lampe =
+  requireOptionalNativeModule<typeof ExpoFlashlightModule>("ExpoFlashlight");
 
 export default function HomeScreen() {
+  const [disponible] = useState(() => lampe?.isAvailable() ?? true);
+  const [allumee, setAllumee] = useState(() => lampe?.isEnabled() ?? false);
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  // Garde l'écran synchronisé si la lampe est changée ailleurs
+  // (par exemple depuis les réglages rapides d'Android).
+  useEffect(() => {
+    const abonnement = lampe?.addListener(
+      "onTorchStateChanged",
+      ({ enabled }) => setAllumee(enabled),
+    );
+    return () => abonnement?.remove();
+  }, []);
+
+  const basculer = () => {
+    const suivant = !allumee;
+    try {
+      lampe?.setEnabled(suivant);
+      setAllumee(suivant);
+      setErreur(null);
+    } catch {
+      // Android refuse l'accès si une autre application utilise l'appareil photo.
+      setErreur("Lampe indisponible. Fermez l'appareil photo, puis réessayez.");
+    }
+  };
+
+  const message = !disponible
+    ? "Cet appareil n'a pas de lampe torche."
+    : (erreur ?? (allumee ? "Appuyez pour éteindre" : "Appuyez pour allumer"));
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <View className={`flex-1 items-center justify-center px-8 bg-slate-950`}>
+      <StatusBar barStyle={allumee ? "dark-content" : "light-content"} />
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+      <Text className={`mb-16 text-4xl font-bold text-white`}>
+        {allumee ? "Lampe allumée" : "Lampe éteinte"}
+      </Text>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
+      <Pressable
+        onPress={basculer}
+        disabled={!disponible}
+        accessibilityRole="switch"
+        accessibilityLabel="Lampe torche"
+        accessibilityState={{ checked: allumee, disabled: !disponible }}
+        className={`h-56 w-56 items-center justify-center rounded-full border-4 active:opacity-70 ${
+          allumee
+            ? "border-amber-200 bg-amber-400"
+            : "border-slate-700 bg-slate-800"
+        } ${disponible ? "" : "opacity-40"}`}
+      >
+        {/* Icône marche/arrêt */}
+        <View className="h-20 w-20 items-center">
+          <View
+            className={`h-20 w-20 rounded-full border-8 ${allumee ? "border-slate-900" : "border-slate-300"}`}
           />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+          <View
+            className={`absolute -top-3 h-12 w-6 items-center ${allumee ? "bg-amber-400" : "bg-slate-800"}`}
+          >
+            <View
+              className={`h-11 w-2 rounded-full ${allumee ? "bg-slate-900" : "bg-slate-300"}`}
+            />
+          </View>
+        </View>
+      </Pressable>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+      <Text
+        accessibilityLiveRegion="polite"
+        className={`mt-16 text-center text-base text-slate-300`}
+      >
+        {message}
+      </Text>
+
+      {lampe === null && (
+        <Text className={`mt-4 text-center text-sm text-slate-400`}>
+          Pas de lampe disponible.
+        </Text>
+      )}
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
-});
