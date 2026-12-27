@@ -3,8 +3,8 @@ import type { ExpoFlashlightModule } from "expo-flashlight";
 import { useEffect, useState } from "react";
 import { Pressable, StatusBar, Text, View } from "react-native";
 
-// Vaut null dans Expo Go, qui ne contient pas ce module natif.
-// La page s'affiche alors en mode aperçu, sans allumer la vraie lampe.
+// vaut null dans expo Go qui ne contient pas le module natif flashlight.
+// La page s'affiche alors en mode aperçu sans s'allumer.
 const lampe =
   requireOptionalNativeModule<typeof ExpoFlashlightModule>("ExpoFlashlight");
 
@@ -13,8 +13,7 @@ export default function HomeScreen() {
   const [allumee, setAllumee] = useState(() => lampe?.isEnabled() ?? false);
   const [erreur, setErreur] = useState<string | null>(null);
 
-  // Garde l'écran synchronisé si la lampe est changée ailleurs
-  // (par exemple depuis les réglages rapides d'Android).
+  // garde l'ecran synchronise si la fonctionnalite lampe est changée ailleurs
   useEffect(() => {
     const abonnement = lampe?.addListener(
       "onTorchStateChanged",
@@ -30,14 +29,16 @@ export default function HomeScreen() {
       setAllumee(suivant);
       setErreur(null);
     } catch {
-      // Android refuse l'accès si une autre application utilise l'appareil photo.
-      setErreur("Lampe indisponible. Fermez l'appareil photo, puis réessayez.");
+      // android refuse l'acces a la lampe si une autre app utilise l'appareil photo
+      setErreur(
+        "Lampe indisponible. Ferme l'appareil photo avant de réessayer.",
+      );
     }
   };
 
   const message = !disponible
     ? "Cet appareil n'a pas de lampe torche."
-    : (erreur ?? (allumee ? "Appuyez pour éteindre" : "Appuyez pour allumer"));
+    : (erreur ?? (allumee ? "Appuie pour éteindre" : "Appuie pour allumer"));
 
   return (
     <View className={`flex-1 items-center justify-center px-8 bg-slate-950`}>
@@ -59,7 +60,7 @@ export default function HomeScreen() {
             : "border-slate-700 bg-slate-800"
         } ${disponible ? "" : "opacity-40"}`}
       >
-        {/* Icône marche/arrêt */}
+        {/* icone marche arret */}
         <View className="h-20 w-20 items-center">
           <View
             className={`h-20 w-20 rounded-full border-8 ${allumee ? "border-slate-900" : "border-slate-300"}`}
