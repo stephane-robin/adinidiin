@@ -1,4 +1,5 @@
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
+import { InfoModal } from "@/components/info-modal";
 import "@/global.css";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -12,6 +13,7 @@ export default function RootLayout() {
     <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
       <AnimatedSplashOverlay />
       <Stack screenOptions={{ headerShown: false }} />
+      <InfoModal />
     </ThemeProvider>
   );
 }
